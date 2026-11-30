@@ -1,0 +1,385 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, study metrics, Focus Coins economy, unlocked shop items, and referral state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Student display name." },
+        "email": { "type": "string", "description": "Optional email address (private to owner)." },
+        "coins": { "type": "integer", "description": "Focus Coins balance." },
+        "streakDays": { "type": "integer", "description": "Current consecutive study streak in days." },
+        "totalFocusMinutes": { "type": "integer", "description": "Cumulative focus lock minutes completed." },
+        "completedSessionsCount": { "type": "integer", "description": "Total completed planner sessions." },
+        "quizzesCompleted": { "type": "integer", "description": "Total quizzes completed." },
+        "totalQuizAccuracySum": { "type": "integer", "description": "Sum of quiz accuracy percentages for average calculation." },
+        "referralCode": { "type": "string", "description": "Unique uppercase alphanumeric referral code." },
+        "referralClaimed": { "type": "boolean", "description": "True once the user has claimed a referral bonus." },
+        "referredByUid": { "type": "string", "description": "UID of the user whose referral code was claimed." },
+        "unlockedItems": { "type": "array", "description": "Unlocked reward shop item IDs." },
+        "activeTheme": { "type": "string", "enum": ["default_slate", "cyberpunk_neon"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId", "displayName", "coins", "streakDays", "totalFocusMinutes",
+        "completedSessionsCount", "quizzesCompleted", "totalQuizAccuracySum",
+        "referralCode", "referralClaimed", "unlockedItems", "activeTheme",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ReferralCode": {
+      "title": "ReferralCode",
+      "description": "Public lookup directory mapping a referral code to its owner UID without exposing PII.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Uppercase alphanumeric code matching document ID." },
+        "ownerUid": { "type": "string", "description": "UID of the referral code owner." },
+        "ownerName": { "type": "string", "description": "Public display name of the referrer." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["code", "ownerUid", "ownerName", "createdAt"]
+    },
+    "ReferralClaim": {
+      "title": "ReferralClaim",
+      "description": "Single-use immutable receipt proving a user claimed a referral bonus once.",
+      "type": "object",
+      "properties": {
+        "claimantUid": { "type": "string", "description": "UID of the claimant matching document ID." },
+        "referrerUid": { "type": "string", "description": "UID of the referrer (must differ from claimantUid)." },
+        "code": { "type": "string", "description": "Redeemed referral code." },
+        "bonusCoins": { "type": "integer", "description": "Bonus coins awarded (100)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["claimantUid", "referrerUid", "code", "bonusCoins", "createdAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Planned study session with subject, chapter, date, time, duration, notes, recurrence, and optional examId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "notes": { "type": "string" },
+        "recurrence": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY"] },
+        "completed": { "type": "boolean" },
+        "examId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "chapter", "dateIso", "timeLabel",
+        "durationMinutes", "notes", "recurrence", "completed",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "FocusLog": {
+      "title": "FocusLog",
+      "description": "Completed Focus Lock timer record keyed idempotently by sessionId.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "strictMode": { "type": "boolean" },
+        "coinsEarned": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "durationMinutes", "strictMode",
+        "coinsEarned", "completed", "createdAt"
+      ]
+    },
+    "QuizHistory": {
+      "title": "QuizHistory",
+      "description": "Saved AI Quiz attempt summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "questionCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "coinsEarned": { "type": "integer" },
+        "fromPhoto": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "topic", "difficulty", "questionCount",
+        "correctCount", "accuracyPercent", "coinsEarned", "fromPhoto", "createdAt"
+      ]
+    },
+    "RevisionItem": {
+      "title": "RevisionItem",
+      "description": "Spaced-repetition revision schedule entry for a studied chapter.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "sourceSummary": { "type": "string" },
+        "nextDueDateIso": { "type": "string" },
+        "intervalStep": { "type": "integer" },
+        "currentIntervalDays": { "type": "integer" },
+        "easeFactor": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "lastRating": { "type": "string", "enum": ["NONE", "EASY", "MEDIUM", "DIFFICULT"] },
+        "completed": { "type": "boolean" },
+        "dismissed": { "type": "boolean" },
+        "lastReviewedDateIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "chapter", "sourceSummary", "nextDueDateIso",
+        "intervalStep", "currentIntervalDays", "easeFactor", "reviewCount",
+        "lastRating", "completed", "dismissed", "createdAt", "updatedAt"
+      ]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Revision flashcard generated from notes, quizzes, or AI tutor chats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "sourceLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "chapter", "front", "back", "sourceLabel", "createdAt"]
+    },
+    "ChapterMasteryStat": {
+      "title": "ChapterMasteryStat",
+      "description": "Per-chapter quiz accuracy and revision difficulty telemetry for Weak Chapter Detection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctAnswers": { "type": "integer" },
+        "quizAttempts": { "type": "integer" },
+        "revisionEasyCount": { "type": "integer" },
+        "revisionMediumCount": { "type": "integer" },
+        "revisionDifficultCount": { "type": "integer" },
+        "wrongTopicsSummary": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "subject", "chapter", "totalQuestions", "correctAnswers",
+        "quizAttempts", "revisionEasyCount", "revisionMediumCount",
+        "revisionDifficultCount", "wrongTopicsSummary", "updatedAt"
+      ]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Scheduled examination with countdown date, target score, subjects, and reminder toggle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "examDateIso": { "type": "string" },
+        "targetScorePercent": { "type": "integer" },
+        "subjectsCsv": { "type": "string" },
+        "remindersEnabled": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "examDateIso", "targetScorePercent", "subjectsCsv",
+        "remindersEnabled", "completed", "createdAt", "updatedAt"
+      ]
+    },
+    "ExamChapter": {
+      "title": "ExamChapter",
+      "description": "Syllabus chapter item under an exam with importance and completion status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "examId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "importance": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "difficult": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "examId", "subject", "chapterName",
+        "importance", "difficult", "completed", "updatedAt"
+      ]
+    },
+    "VaultNote": {
+      "title": "VaultNote",
+      "description": "Study note, AI explanation, quiz item, or flashcard saved in the Knowledge Vault.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "tagsCsv": { "type": "string" },
+        "noteType": { "type": "string", "enum": ["NOTE", "AI_EXPLANATION", "QUIZ_QUESTION", "FLASHCARD"] },
+        "pinned": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "imageUriString": { "type": "string" },
+        "aiSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "content", "subject", "chapter", "tagsCsv",
+        "noteType", "pinned", "favorite", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyActivity": {
+      "title": "DailyActivity",
+      "description": "Per-day study effort telemetry for streak calendar and daily score.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "focusMinutes": { "type": "integer" },
+        "completedSessions": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "revisionsCompleted": { "type": "integer" },
+        "dailyScore": { "type": "integer" },
+        "restDay": { "type": "boolean" },
+        "streakRecovered": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateIso", "focusMinutes", "completedSessions", "quizzesCompleted",
+        "revisionsCompleted", "dailyScore", "restDay", "streakRecovered", "updatedAt"
+      ]
+    },
+    "CoachReflection": {
+      "title": "CoachReflection",
+      "description": "End-of-day student study reflection with Personal AI Coach feedback.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "completedToday": { "type": "string" },
+        "feltDifficult": { "type": "string" },
+        "focusTomorrow": { "type": "string" },
+        "aiFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateIso", "completedToday", "feltDifficult",
+        "focusTomorrow", "aiFeedback", "createdAt"
+      ]
+    },
+    "UserStudySettings": {
+      "title": "UserStudySettings",
+      "description": "Student preferences for targets, spaced intervals, coach style, scoring weights, and smart notifications.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dailyFocusTargetMinutes": { "type": "integer" },
+        "revisionIntervalsCsv": { "type": "string" },
+        "coachStyle": { "type": "string", "enum": ["FRIENDLY", "STRICT_SUPPORTIVE", "CALM_MOTIVATIONAL"] },
+        "coachLanguage": { "type": "string", "enum": ["ENGLISH", "HINDI", "HINGLISH"] },
+        "coachDailyAvailableMinutes": { "type": "integer" },
+        "scoreSessionWeight": { "type": "integer" },
+        "scoreFocusWeight": { "type": "integer" },
+        "scoreRevisionWeight": { "type": "integer" },
+        "scoreQuizWeight": { "type": "integer" },
+        "notifySessions": { "type": "boolean" },
+        "notifyRevisions": { "type": "boolean" },
+        "notifyExams": { "type": "boolean" },
+        "notifyDailyPlanning": { "type": "boolean" },
+        "quietHoursStartHour": { "type": "integer" },
+        "quietHoursEndHour": { "type": "integer" },
+        "preferredReminderHour": { "type": "integer" },
+        "preferredReminderMinute": { "type": "integer" },
+        "lastRecoveryDateIso": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dailyFocusTargetMinutes", "revisionIntervalsCsv",
+        "coachStyle", "coachLanguage", "coachDailyAvailableMinutes",
+        "scoreSessionWeight", "scoreFocusWeight", "scoreRevisionWeight", "scoreQuizWeight",
+        "notifySessions", "notifyRevisions", "notifyExams", "notifyDailyPlanning",
+        "quietHoursStartHour", "quietHoursEndHour", "preferredReminderHour",
+        "preferredReminderMinute", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated student profile and gamification state."
+    },
+    "/referralCodes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCode" },
+      "description": "Exact-ID referral lookup directory."
+    },
+    "/referralClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/ReferralClaim" },
+      "description": "Single-claim immutable referral redemption ledger."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "User's smart study planner sessions."
+    },
+    "/users/{userId}/focusLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FocusLog" },
+      "description": "User's completed focus lock logs."
+    },
+    "/users/{userId}/quizHistory/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizHistory" },
+      "description": "User's AI quiz attempts and accuracy history."
+    },
+    "/users/{userId}/revisionItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RevisionItem" },
+      "description": "User's spaced-repetition revision topics."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "User's study flashcards."
+    },
+    "/users/{userId}/chapterStats/{statId}": {
+      "schema": { "$ref": "#/entities/ChapterMasteryStat" },
+      "description": "Per-chapter accuracy and revision mastery telemetry."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/Exam" },
+      "description": "User's upcoming and past exams."
+    },
+    "/users/{userId}/examChapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ExamChapter" },
+      "description": "Syllabus chapters linked to user's exams."
+    },
+    "/users/{userId}/vaultNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/VaultNote" },
+      "description": "Saved study notes, AI answers, quiz questions, and flashcards."
+    },
+    "/users/{userId}/dailyActivities/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyActivity" },
+      "description": "Daily effort records for streak heatmap and daily study score."
+    },
+    "/users/{userId}/coachReflections/{reflectionId}": {
+      "schema": { "$ref": "#/entities/CoachReflection" },
+      "description": "Daily study reflections and Personal AI Coach feedback."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserStudySettings" },
+      "description": "User preferences document (settingId == preferences)."
+    }
+  }
+}

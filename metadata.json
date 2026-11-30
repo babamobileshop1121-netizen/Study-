@@ -1,0 +1,6 @@
+{
+  "name": "FocusStudy AI",
+  "description": "Ad-free AI study companion with smart planner, distraction focus lock, photo-to-quiz generator, multilingual AI study tutor, and progress analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

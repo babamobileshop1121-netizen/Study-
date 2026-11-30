@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">FocusStudy AI</string>
+    <string name="focus_channel_name">Focus Lock Timer</string>
+    <string name="focus_channel_description">Keeps your study focus lock timer and distraction shield active.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_focus_lock">Focus Lock</string>
+    <string name="nav_ai_quiz">AI Quiz</string>
+    <string name="nav_progress">Progress</string>
+    <string name="ai_tutor_title">AI Study Tutor</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="continue_guest">Preview as Guest</string>
+    <string name="ad_free_badge">100% Ad-Free</string>
+</resources>
